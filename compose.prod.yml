@@ -1,0 +1,23 @@
+services:
+  nginx:
+    ports: ["80:80", "443:443"]
+    environment:
+      ADMIN_DOMAIN: "${ADMIN_DOMAIN}"
+      CHAT_DOMAIN: "${CHAT_DOMAIN}"
+    volumes:
+      - ./nginx/templates/production.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/proxy_params:/etc/nginx/proxy_params:ro
+      - ./certbot/www:/var/www/certbot:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+  admin:
+    environment: {APP_ENV: production, APP_DEBUG: "false", SESSION_SECURE_COOKIE: "true"}
+  chat:
+    environment: {APP_ENV: production, APP_DEBUG: "false", SESSION_SECURE_COOKIE: "true"}
+  rag:
+    environment: {APP_ENV: production}
+volumes:
+  mysql_data: {external: true, name: ludexora_mysql_data}
+  admin_storage: {external: true, name: ludexora_admin_storage}
+  chat_storage: {external: true, name: ludexora_chat_storage}
+  rag_indexes: {external: true, name: ludexora_rag_indexes}
+  hf_cache: {external: true, name: ludexora_hf_cache}

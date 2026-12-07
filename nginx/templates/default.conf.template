@@ -1,0 +1,13 @@
+limit_req_zone $binary_remote_addr zone=web:10m rate=10r/s;
+server {
+    listen 8080;
+    server_name _;
+    client_max_body_size 2m;
+    location / { limit_req zone=web burst=30 nodelay; proxy_pass http://chat:80; include /etc/nginx/proxy_params; }
+}
+server {
+    listen 8081;
+    server_name _;
+    client_max_body_size 25m;
+    location / { limit_req zone=web burst=30 nodelay; proxy_read_timeout 600s; proxy_pass http://admin:80; include /etc/nginx/proxy_params; }
+}

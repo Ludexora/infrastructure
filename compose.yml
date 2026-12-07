@@ -1,0 +1,111 @@
+name: ludexora
+services:
+  mysql:
+    image: mysql:8.4.5
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ADMIN_DB_NAME: ${ADMIN_DB_NAME:-ludexora_admin}
+      ADMIN_DB_USER: ${ADMIN_DB_USER:-ludexora_admin}
+      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD}
+      CHAT_DB_NAME: ${CHAT_DB_NAME:-ludexora_chat}
+      CHAT_DB_USER: ${CHAT_DB_USER:-ludexora_chat}
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD}
+    command: ["mysqld", "--innodb-buffer-pool-size=768M", "--max-connections=80", "--performance-schema=OFF"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    logging: &logging
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  admin:
+    image: ${ADMIN_IMAGE:-ludexora-admin:local}
+    restart: unless-stopped
+    environment:
+      APP_NAME: Ludexora Admin
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${ADMIN_APP_KEY}
+      APP_DEBUG: "false"
+      APP_URL: ${ADMIN_APP_URL:-http://localhost:8081}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${ADMIN_DB_NAME:-ludexora_admin}
+      DB_USERNAME: ${ADMIN_DB_USER:-ludexora_admin}
+      DB_PASSWORD: ${ADMIN_DB_PASSWORD}
+      API_TOKEN: ${ADMIN_API_TOKEN}
+      RAG_URL: http://rag:8000
+      RAG_TOKEN: ${RAG_INBOUND_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      TRUSTED_PROXIES: "*"
+    depends_on: {mysql: {condition: service_healthy}}
+    volumes: [admin_storage:/var/www/html/storage/app]
+    logging: *logging
+
+  chat:
+    image: ${CHAT_IMAGE:-ludexora-chat:local}
+    restart: unless-stopped
+    environment:
+      APP_NAME: Ludexora
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${CHAT_APP_KEY}
+      APP_DEBUG: "false"
+      APP_URL: ${CHAT_APP_URL:-http://localhost:8080}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${CHAT_DB_NAME:-ludexora_chat}
+      DB_USERNAME: ${CHAT_DB_USER:-ludexora_chat}
+      DB_PASSWORD: ${CHAT_DB_PASSWORD}
+      AI_BACKEND_URL: http://rag:8000
+      AI_BACKEND_TOKEN: ${RAG_INBOUND_TOKEN}
+      LEGAL_API_URL: http://admin/api/public/v1
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      TRUSTED_PROXIES: "*"
+    depends_on: {mysql: {condition: service_healthy}}
+    volumes: [chat_storage:/var/www/html/storage/app]
+    logging: *logging
+
+  rag:
+    image: ${RAG_IMAGE:-ludexora-rag:local}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      API_BASE_URL: http://admin
+      CLIENT_BASE_URL: http://chat
+      API_TOKEN: ${ADMIN_API_TOKEN}
+      RAG_INBOUND_TOKEN: ${RAG_INBOUND_TOKEN}
+      INDEX_DIR: /data/indexes
+      HF_HOME: /data/huggingface
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    depends_on: {admin: {condition: service_healthy}, chat: {condition: service_healthy}}
+    volumes: [rag_indexes:/data/indexes, hf_cache:/data/huggingface]
+    logging: *logging
+
+  nginx:
+    image: nginx:1.28.0-alpine3.21
+    restart: unless-stopped
+    depends_on: {admin: {condition: service_healthy}, chat: {condition: service_healthy}}
+    volumes:
+      - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/proxy_params:/etc/nginx/proxy_params:ro
+    logging: *logging
+
+volumes:
+  mysql_data: {name: ludexora_mysql_data}
+  admin_storage: {name: ludexora_admin_storage}
+  chat_storage: {name: ludexora_chat_storage}
+  rag_indexes: {name: ludexora_rag_indexes}
+  hf_cache: {name: ludexora_hf_cache}
