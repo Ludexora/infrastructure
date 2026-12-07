@@ -14,7 +14,7 @@ compose=(docker compose --env-file "$infra_dir/.env" --env-file "$env_file")
 files=(-f "$infra_dir/compose.yml" -f "$infra_dir/compose.prod.yml")
 previous=("${compose[@]}" "${files[@]}")
 registry=$("${previous[@]}" config --environment | sed -n 's/^ECR_REGISTRY=//p')
-[[ "$registry" =~ ^[0-9]{12}\.dkr\.ecr\.ap-southeast-2\.amazonaws\.com$ ]] || {
+[[ "$registry" == 486128031901.dkr.ecr.ap-southeast-2.amazonaws.com ]] || {
   echo "Set ECR_REGISTRY to the approved Sydney ECR registry." >&2
   exit 2
 }

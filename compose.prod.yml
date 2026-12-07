@@ -31,7 +31,11 @@ services:
       MAIL_PASSWORD: "${CHAT_MAIL_PASSWORD:?set CHAT_MAIL_PASSWORD}"
       MAIL_FROM_ADDRESS: "${CHAT_MAIL_FROM_ADDRESS:?set CHAT_MAIL_FROM_ADDRESS}"
   rag:
-    environment: {APP_ENV: production}
+    healthcheck:
+      start_period: 8m
+    environment:
+      APP_ENV: production
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
 volumes:
   mysql_data: {external: true, name: ludexora_mysql_data}
   admin_storage: {external: true, name: ludexora_admin_storage}

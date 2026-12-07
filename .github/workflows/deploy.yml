@@ -20,14 +20,28 @@ jobs:
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    permissions:
-      id-token: write
     steps:
+      - name: Verify deployment target
+        shell: bash
+        env:
+          REGION: ${{ vars.AWS_REGION }}
+          REGISTRY: ${{ vars.ECR_REGISTRY }}
+          BUCKET: ${{ vars.S3_BACKUP_BUCKET }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          [[ "$REGION" == ap-southeast-2 &&
+             "$REGISTRY" == 486128031901.dkr.ecr.ap-southeast-2.amazonaws.com &&
+             "$BUCKET" == ludexora-production-backups-486128031901 &&
+             "$INSTANCE_ID" == i-0e1fe29b938b06e3b ]] || {
+            echo "Missing or unexpected deployment target variables." >&2
+            exit 1
+          }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ap-southeast-2
-          role-duration-seconds: 3600
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: '486128031901'
       - name: Dispatch deployment and verify SSM result
         shell: bash
         env:
@@ -37,7 +51,7 @@ jobs:
         run: |
           [[ $SERVICE =~ ^(admin|chat|rag)$ && $DIGEST =~ ^sha256:[a-f0-9]{64}$ && $INSTANCE_ID =~ ^i-[a-f0-9]{17}$ ]]
           command_id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
-            --document-name LudexoraDeploy --timeout-seconds 300 \
+            --document-name arn:aws:ssm:ap-southeast-2:486128031901:document/LudexoraDeploy --timeout-seconds 300 \
             --parameters "Service=$SERVICE,Digest=$DIGEST" --query 'Command.CommandId' --output text)
           echo "SSM command ID $command_id"
           deadline=$((SECONDS + 2200))

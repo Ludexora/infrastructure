@@ -20,6 +20,7 @@ server {
     location / {
         limit_req zone=web burst=30 nodelay;
         set $chat_upstream chat:80;
+        proxy_read_timeout 100s;
         proxy_pass http://$chat_upstream;
         include /etc/nginx/proxy_params;
     }

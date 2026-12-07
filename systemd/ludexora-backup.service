@@ -1,0 +1,10 @@
+[Unit]
+Description=Ludexora daily database, storage and index backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/opt/ludexora/infrastructure/scripts/backup.sh daily
