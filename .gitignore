@@ -1,4 +1,7 @@
 .env
+.deploy-images.env*
+.release.*
+tls/
 backups/*
 !backups/.gitkeep
 certbot/conf/*

@@ -1,0 +1,28 @@
+name: Validate infrastructure
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose and scripts
+        run: |
+          docker compose --env-file .env.example -f compose.yml -f compose.dev.yml config --quiet
+          docker compose --env-file .env.example -f compose.yml -f compose.prod.yml config --quiet
+          for script in scripts/*.sh; do bash -n "$script"; done
+          sh -n mysql/init/01-databases.sh
+      - name: Validate generated production Nginx configuration
+        run: |
+          mkdir -m 700 tls
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=ludexora.live \
+            -keyout tls/origin.key -out tls/origin.pem
+          # The CI-only Compose project needs disposable volumes to resolve the production overlay.
+          for volume in mysql_data admin_storage chat_storage rag_indexes hf_cache; do
+            docker volume create "ludexora_$volume"
+          done
+          docker compose --env-file .env.example -f compose.yml -f compose.prod.yml run --rm --no-deps nginx nginx -t

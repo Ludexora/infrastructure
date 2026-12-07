@@ -1,6 +1,6 @@
 # Ludexora infrastructure
 
-This directory intentionally sits outside the three application repositories. Keep it in a fourth private infrastructure repository or distribute a signed release archive to `/opt/ludexora/infrastructure`; do not copy conflicting Compose files into the app repositories.
+This repository centralizes deployment for the three application repositories. Install the reviewed revision at `/opt/ludexora/infrastructure` and keep all production credentials on the server.
 
 ## Local development
 
@@ -15,6 +15,6 @@ Run commands through Compose, for example `docker compose ... exec admin php art
 
 Permanent volumes are `ludexora_mysql_data`, `ludexora_admin_storage`, `ludexora_chat_storage`, `ludexora_rag_indexes`, and `ludexora_hf_cache`. Database data, PDFs, chat files, indexes, and downloaded models therefore survive container replacement. Build layers, containers, and source bind mounts are disposable.
 
-Index commands are `scripts/indexes.sh statutes`, `caselaw`, `metadata`, and `readiness`. Rebuilds are administrative operations and should be run one at a time after a backup.
+Index commands are `scripts/indexes.sh statutes`, `caselaw`, `metadata`, and `readiness`. Rebuilds are administrative operations and should be run one at a time after a backup. For local development set `LUDEXORA_LOCK_FILE=./.deploy-images.env.dev-lock` when rebuilding as a non-root user.
 
-For production, read `docs/aws-ec2.md`. Deploy an individual immutable image with `scripts/deploy-service.sh admin <registry/image:sha>`. Re-running the command with a previous image tag is the rollback procedure. The script uses a shared server-side `flock`, backs up Laravel data before migrations, and never restarts MySQL or unrelated apps.
+For production see [the EC2 runbook](docs/aws-ec2.md) and [CI/CD](docs/cicd.md). Dispatch the infrastructure workflow with a service and an approved ECR digest. Alternatively, run `scripts/deploy-service.sh admin sha256:<digest>` as root on EC2. For image rollback use the previously verified digest and check schema compatibility first.

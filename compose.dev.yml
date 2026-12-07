@@ -1,6 +1,6 @@
 services:
   nginx:
-    ports: ["8080:8080", "8181:8081"]
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
   admin:
     build: {context: ../legal_admin}
     environment: {APP_ENV: local, APP_DEBUG: "true"}
@@ -11,11 +11,11 @@ services:
       - admin_bootstrap_cache:/var/www/html/bootstrap/cache
       - admin_storage:/var/www/html/storage/app
   chat:
-    build: {context: ../Labor_law}
+    build: {context: ../legal_chat}
     environment: {APP_ENV: local, APP_DEBUG: "true"}
     depends_on: {chat-vite: {condition: service_completed_successfully}}
     volumes:
-      - ../Labor_law:/var/www/html
+      - ../legal_chat:/var/www/html
       - chat_vendor:/var/www/html/vendor
       - chat_bootstrap_cache:/var/www/html/bootstrap/cache
       - chat_storage:/var/www/html/storage/app
@@ -43,7 +43,7 @@ services:
     image: node:22.15.0-bookworm-slim
     working_dir: /app
     command: sh -c "npm ci && npm run build && rm -f public/hot"
-    volumes: [../Labor_law:/app, chat_node_modules:/app/node_modules]
+    volumes: [../legal_chat:/app, chat_node_modules:/app/node_modules]
 volumes:
   admin_vendor:
   chat_vendor:

@@ -1,14 +1,40 @@
+include /etc/nginx/cloudflare-real-ip.conf;
+resolver 127.0.0.11 valid=5s ipv6=off;
 limit_req_zone $binary_remote_addr zone=web:10m rate=10r/s;
-server { listen 80; server_name ${CHAT_DOMAIN} ${ADMIN_DOMAIN}; location /.well-known/acme-challenge/ { root /var/www/certbot; } location / { return 301 https://$host$request_uri; } }
+ssl_certificate /etc/nginx/origin/origin.pem;
+ssl_certificate_key /etc/nginx/origin/origin.key;
+ssl_protocols TLSv1.2 TLSv1.3;
+
 server {
-  listen 443 ssl http2; server_name ${CHAT_DOMAIN}; client_max_body_size 2m;
-  ssl_certificate /etc/letsencrypt/live/${CHAT_DOMAIN}/fullchain.pem; ssl_certificate_key /etc/letsencrypt/live/${CHAT_DOMAIN}/privkey.pem;
-  add_header Strict-Transport-Security "max-age=31536000" always;
-  location / { limit_req zone=web burst=30 nodelay; proxy_pass http://chat:80; include /etc/nginx/proxy_params; }
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+    return 421;
 }
+
 server {
-  listen 443 ssl http2; server_name ${ADMIN_DOMAIN}; client_max_body_size 25m;
-  ssl_certificate /etc/letsencrypt/live/${ADMIN_DOMAIN}/fullchain.pem; ssl_certificate_key /etc/letsencrypt/live/${ADMIN_DOMAIN}/privkey.pem;
-  add_header Strict-Transport-Security "max-age=31536000" always;
-  location / { limit_req zone=web burst=30 nodelay; proxy_read_timeout 600s; proxy_pass http://admin:80; include /etc/nginx/proxy_params; }
+    listen 443 ssl;
+    http2 on;
+    server_name ${CHAT_DOMAIN};
+    client_max_body_size 2m;
+    location ^~ /api/chat/ { return 404; }
+    location / {
+        limit_req zone=web burst=30 nodelay;
+        set $chat_upstream chat:80;
+        proxy_pass http://$chat_upstream;
+        include /etc/nginx/proxy_params;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${ADMIN_DOMAIN};
+    client_max_body_size 25m;
+    location / {
+        limit_req zone=web burst=30 nodelay;
+        proxy_read_timeout 600s;
+        set $admin_upstream admin:80;
+        proxy_pass http://$admin_upstream;
+        include /etc/nginx/proxy_params;
+    }
 }

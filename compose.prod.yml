@@ -1,18 +1,35 @@
 services:
   nginx:
-    ports: ["80:80", "443:443"]
+    ports: ["443:443"]
     environment:
-      ADMIN_DOMAIN: "${ADMIN_DOMAIN}"
-      CHAT_DOMAIN: "${CHAT_DOMAIN}"
+      ADMIN_DOMAIN: "${ADMIN_DOMAIN:?set ADMIN_DOMAIN}"
+      CHAT_DOMAIN: "${CHAT_DOMAIN:?set CHAT_DOMAIN}"
+      NGINX_ENVSUBST_FILTER: '^(ADMIN_DOMAIN|CHAT_DOMAIN)$'
     volumes:
       - ./nginx/templates/production.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/proxy_params:/etc/nginx/proxy_params:ro
-      - ./certbot/www:/var/www/certbot:ro
-      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./nginx/cloudflare-real-ip.conf:/etc/nginx/cloudflare-real-ip.conf:ro
+      - ./tls:/etc/nginx/origin:ro
   admin:
-    environment: {APP_ENV: production, APP_DEBUG: "false", SESSION_SECURE_COOKIE: "true"}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_SECURE_COOKIE: "true"
+      APP_URL: "${ADMIN_APP_URL:?set ADMIN_APP_URL}"
   chat:
-    environment: {APP_ENV: production, APP_DEBUG: "false", SESSION_SECURE_COOKIE: "true"}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_SECURE_COOKIE: "true"
+      APP_URL: "${CHAT_APP_URL:?set CHAT_APP_URL}"
+      MAIL_MAILER: smtp
+      MAIL_REQUIRE_TLS: "true"
+      MAIL_SCHEME: "${CHAT_MAIL_SCHEME:-smtps}"
+      MAIL_HOST: "${CHAT_MAIL_HOST:?set CHAT_MAIL_HOST}"
+      MAIL_PORT: "${CHAT_MAIL_PORT:-465}"
+      MAIL_USERNAME: "${CHAT_MAIL_USERNAME:?set CHAT_MAIL_USERNAME}"
+      MAIL_PASSWORD: "${CHAT_MAIL_PASSWORD:?set CHAT_MAIL_PASSWORD}"
+      MAIL_FROM_ADDRESS: "${CHAT_MAIL_FROM_ADDRESS:?set CHAT_MAIL_FROM_ADDRESS}"
   rag:
     environment: {APP_ENV: production}
 volumes:

@@ -10,5 +10,9 @@ case "${1:-}" in
   *) echo "Usage: $0 readiness|statutes|caselaw|metadata" >&2; exit 2;;
 esac
 if [[ -n "${path:-}" ]]; then
-  "${compose[@]}" exec -T -e INDEX_ACTION="$path" -e INDEX_TOKEN="$RAG_INBOUND_TOKEN" rag python -c "import os,urllib.request; req=urllib.request.Request('http://127.0.0.1:8000'+os.environ['INDEX_ACTION'], method='POST', headers={'Authorization':'Bearer '+os.environ['INDEX_TOKEN']}); print(urllib.request.urlopen(req, timeout=1800).read().decode())"
+  # Serialize production rebuilds with deployments and backups.
+  lock=${LUDEXORA_LOCK_FILE:-/var/lock/ludexora-deploy.lock}
+  exec 9>"$lock"
+  flock -w 60 9
+  "${compose[@]}" exec -T -e INDEX_ACTION="$path" rag python -c "import os,urllib.request; req=urllib.request.Request('http://127.0.0.1:8000'+os.environ['INDEX_ACTION'], method='POST', headers={'Authorization':'Bearer '+os.environ['RAG_INBOUND_TOKEN']}); print(urllib.request.urlopen(req, timeout=1800).read().decode())"
 fi

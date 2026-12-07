@@ -1,0 +1,20 @@
+schemaVersion: '2.2'
+description: Deploy one published Ludexora image from the configured ECR registry
+parameters:
+  Service:
+    type: String
+    allowedValues: [admin, chat, rag]
+    interpolationType: ENV_VAR
+  Digest:
+    type: String
+    allowedPattern: '^sha256:[a-f0-9]{64}$'
+    interpolationType: ENV_VAR
+mainSteps:
+  - action: aws:runShellScript
+    name: Deploy
+    precondition:
+      StringEquals: [platformType, Linux]
+    inputs:
+      timeoutSeconds: '1800'
+      runCommand:
+        - 'exec /opt/ludexora/infrastructure/scripts/deploy-service.sh "$SSM_Service" "$SSM_Digest"'

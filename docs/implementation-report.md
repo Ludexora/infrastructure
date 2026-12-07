@@ -1,5 +1,7 @@
 # Ludexora implementation report
 
+> Historical snapshot. Use [the EC2 runbook](aws-ec2.md) and [CI/CD](cicd.md) for current production instructions.
+
 ## 1. Executive summary
 
 The three application repositories remain independent. Each now has its own production Dockerfile, ignore file, CI/deployment workflow, security configuration, and regression tests. Shared Compose, Nginx, MySQL initialization, backups, deployment locking, and operations documentation live in the separate, non-Git `infrastructure/` directory.
