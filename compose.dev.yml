@@ -2,8 +2,9 @@ services:
   nginx:
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
   admin:
+    image: ludexora-admin:local
     build: {context: ../legal_admin}
-    environment: {APP_ENV: local, APP_DEBUG: "true"}
+    environment: {APP_ENV: local, APP_DEBUG: "true", APP_URL: "${ADMIN_DEV_URL:-http://localhost:8081}"}
     depends_on: {admin-vite: {condition: service_completed_successfully}}
     volumes:
       - ../legal_admin:/var/www/html
@@ -11,8 +12,9 @@ services:
       - admin_bootstrap_cache:/var/www/html/bootstrap/cache
       - admin_storage:/var/www/html/storage/app
   chat:
+    image: ludexora-chat:local
     build: {context: ../legal_chat}
-    environment: {APP_ENV: local, APP_DEBUG: "true"}
+    environment: {APP_ENV: local, APP_DEBUG: "true", APP_URL: "${CHAT_DEV_URL:-http://localhost:8080}"}
     depends_on: {chat-vite: {condition: service_completed_successfully}}
     volumes:
       - ../legal_chat:/var/www/html
@@ -20,6 +22,7 @@ services:
       - chat_bootstrap_cache:/var/www/html/bootstrap/cache
       - chat_storage:/var/www/html/storage/app
   rag:
+    image: ludexora-rag:local
     build: {context: ../legal_rag}
     command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     environment:
@@ -31,7 +34,7 @@ services:
       - rag_indexes:/data/indexes
       - hf_cache:/data/huggingface
   rag-debug:
-    image: ${RAG_IMAGE:-ludexora-rag:local}
+    image: ludexora-rag:local
     profiles: [debug]
     network_mode: service:rag
   admin-vite:

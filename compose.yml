@@ -11,7 +11,7 @@ services:
       CHAT_DB_NAME: ${CHAT_DB_NAME:-ludexora_chat}
       CHAT_DB_USER: ${CHAT_DB_USER:-ludexora_chat}
       CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD}
-    command: ["mysqld", "--innodb-buffer-pool-size=768M", "--max-connections=80", "--performance-schema=OFF"]
+    command: ["mysqld", "--innodb-buffer-pool-size=512M", "--max-connections=40", "--performance-schema=OFF"]
     volumes:
       - mysql_data:/var/lib/mysql
       - ./mysql/init:/docker-entrypoint-initdb.d:ro
